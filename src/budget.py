@@ -1,8 +1,14 @@
 import requests
 import json
 import datetime
-
 import logging
+
+import click
+from dotenv import load_dotenv
+
+from lib.helpers import sort_stats_by_hs_w, get_max_watt_usage
+from lib import hs23_results
+from lib.history_tracking import update_history, get_history_metrics_earliest_ren_share
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -161,11 +167,6 @@ def fetch_forecast_add_budget(max_watts):
         exit(1)
 
 
-import click
-from dotenv import load_dotenv
-
-from history_tracking import update_history, get_history_metrics_earliest_ren_share
-
 cli = click.Group()
 load_dotenv()
 
@@ -176,6 +177,17 @@ load_dotenv()
     type=int,
     help="maximum power draw of the cluster, when all instances are up and draw as much as possible",
     envvar="MAX_WATTS",
+)
+@click.option(
+    "--benchmark-url",
+    type=str,
+    envvar="BENCHMARK_URL",
+    help="url to the benchmark result csv",
+)
+@click.option(
+    "--hostlist",
+    type=click.Path(exists=True),
+    envvar="HOSTLIST",
 )
 @click.option(
     "--budget-file",
@@ -195,13 +207,35 @@ load_dotenv()
     envvar="HISTORY_MINMAX_METRICS_FILE",
     help="path to write prometheus history metrics to",
 )
-def budget(max_watts, budget_file, metrics_file, history_minmax_metrics_file):
+def budget(
+    max_watts,
+    budget_file,
+    metrics_file,
+    history_minmax_metrics_file,
+    benchmark_url,
+    hostlist,
+):
     if not budget_file:
         logging.error("no target file")
         exit(1)
     if not max_watts:
-        logging.error("no max watts")
-        exit(1)
+        if not benchmark_url and hostlist:
+            logging.error(
+                "either `max_watts` or `benchmark_url` and `hostlist` have to be specified!"
+            )
+            exit(1)
+        # max watts not specified - get max power draw from benchmarks
+        with open(hostlist, "r") as f:
+            hostlist = f.read().splitlines()
+            try:
+                results = hs23_results.fetch(benchmark_url, hostlist)
+            except Exception as e:
+                logging.error("error fetching hepscore results")
+                logging.error(e)
+                exit(1)
+
+        ordered_results = sort_stats_by_hs_w(results)
+        max_watts = get_max_watt_usage(ordered_results)
 
     next_forecasts = fetch_forecast_add_budget(max_watts)
     if next_forecasts:
