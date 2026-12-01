@@ -28,6 +28,9 @@ Run `plenty-budget` with
 This will generate a json file with the budget at `/tmp/plenty_budget_out.json`, or whatever you set as `BUDGET_FILE` in your `.env`.
 
 
+For a more permanent installation, it is recommended to run this tool as a systemd unit. Example unit files can be found in `systemd_units/`.
+
+
 ### prometheus metrics
 
 `plenty-budget` can also generate prometheus metrics files for the prometheus textfile collector. To enable, set `METRICS_FILE` and `HISTORY_MINMAX_METRICS_FILE` in your `.env` - there is an example in `.env.dist`.

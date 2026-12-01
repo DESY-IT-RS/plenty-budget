@@ -1,0 +1,10 @@
+[Unit]
+Description=calculate the power budget for the cluster
+
+[Service]
+Type=oneshot
+ExecStart=bash -c "/var/spool/plenty-budget/env/bin/plenty_budget budget"
+WorkingDirectory=/var/spool/plenty-budget/
+
+[Install]
+WantedBy=multi-user.target
