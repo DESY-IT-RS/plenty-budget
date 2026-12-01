@@ -1,6 +1,6 @@
 [project]
 name = "plenty_budget"
-version = "0.0.0"
+version = "0.0.1"
 description = "plenty_budget - how much power do we want to spend?"
 requires-python = ">=3.9"
 
