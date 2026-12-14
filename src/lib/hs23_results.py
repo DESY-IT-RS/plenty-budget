@@ -2,6 +2,7 @@ import requests
 import csv
 import io
 import logging
+import hashlib
 
 
 def parse_csv(csv_file) -> []:
@@ -65,6 +66,11 @@ def format_results(results, hostslist=None) -> []:
     # old results when iterating later
     results_sorted = sorted(results, key=lambda d: d["timestamp"])
 
+    hostslist_hashed = []
+    for hostname in hostslist:
+        hostname_hash = hashlib.sha1(hostname.encode()).hexdigest()
+        hostslist_hashed.append(hostname_hash)
+
     for r in results_sorted:
         # logging.info(r)
         hostname = r["hostname"]
@@ -84,8 +90,17 @@ def format_results(results, hostslist=None) -> []:
 
         # skip everything not in hostlist
         # (if there is a hostlist)
-        if hostslist is not None and hostname not in hostslist:
+        if (
+            hostslist is not None
+            and (hostname not in hostslist)
+            and (hostname not in hostslist_hashed)
+        ):
             continue
+
+        # if our results have hashed hostnames, get the readable one
+        if hostname in hostslist_hashed:
+            unhashed_hostname_idx = hostslist_hashed.index(hostname)
+            hostname = hostslist[unhashed_hostname_idx]
 
         hs_w = score / pwr_iqr_avg
 
@@ -122,5 +137,5 @@ def fetch(benchmark_url, hostlist: list[str] = None):
         formatted_results = format_results(results, hostlist)
     else:
         formatted_results = format_results(results)
-    #print(formatted_results)
+    # print(formatted_results)
     return formatted_results
